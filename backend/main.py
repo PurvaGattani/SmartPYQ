@@ -25,7 +25,7 @@ app.add_middleware(
 
 class ChatTurn(BaseModel):
     role: Literal["user", "assistant"]
-    text: str
+    text: str = Field(..., max_length=4000)
 
 
 class ChatRequest(BaseModel):

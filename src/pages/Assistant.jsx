@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { Link, useSearchParams } from "react-router-dom";
+import { useTheme } from "../context/themeContext";
 import "./Assistant.css";
 
 const API_BASE = "http://127.0.0.1:8000";
@@ -37,6 +38,7 @@ function loadSavedChats() {
 }
 
 function Assistant() {
+  const { isDark, updateSetting } = useTheme();
   const [searchParams] = useSearchParams();
   const [input, setInput] = useState(() => searchParams.get("prompt") || "");
   const [chats, setChats] = useState(() => loadSavedChats());
@@ -48,7 +50,6 @@ function Assistant() {
     label: "Checking backend..."
   });
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [darkMode, setDarkMode] = useState(true);
 
   const messagesEndRef = useRef(null);
 
@@ -161,10 +162,14 @@ function Assistant() {
         })
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        throw new Error(data.detail || "Backend request failed.");
+        throw new Error(data.detail || `Backend request failed (${response.status}).`);
+      }
+
+      if (typeof data.reply !== "string" || !data.reply.trim()) {
+        throw new Error("The assistant returned an empty response. Please try again.");
       }
 
       const aiMessage = {
@@ -224,7 +229,7 @@ function Assistant() {
   };
 
   return (
-    <div className={`assistant-layout ${darkMode ? "assistant-dark" : "assistant-light"}`}>
+    <div className={`assistant-layout ${isDark ? "assistant-dark" : "assistant-light"}`}>
       {sidebarOpen && (
         <div
           className="assistant-backdrop"
@@ -322,10 +327,10 @@ function Assistant() {
           <button
             type="button"
             className="assistant-theme-btn"
-            onClick={() => setDarkMode((prev) => !prev)}
+            onClick={() => updateSetting("mode", isDark ? "light" : "dark")}
           >
-            {darkMode ? <Sun size={16} /> : <Moon size={16} />}
-            <span>{darkMode ? "Light Mode" : "Dark Mode"}</span>
+            {isDark ? <Sun size={16} /> : <Moon size={16} />}
+            <span>{isDark ? "Light Mode" : "Dark Mode"}</span>
           </button>
 
           <Link
@@ -520,6 +525,7 @@ function Assistant() {
             <textarea
               placeholder="Ask anything about your subjects, syllabus or exam prep..."
               rows="2"
+              maxLength={4000}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               disabled={isLoading}

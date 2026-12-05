@@ -30,6 +30,15 @@ function PdfViewerModal({ paper, onClose }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
+  // Prevent the page behind the modal from scrolling while it is open.
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
   if (!paper) return null;
 
   const pdfSrc = `${paper.pdfUrl}#page=${page}&zoom=${zoom}`;

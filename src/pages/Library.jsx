@@ -107,12 +107,13 @@ function Library() {
       if (selectedCourse !== "All" && paper.course !== selectedCourse) return;
       if (selectedDepartment !== "All" && paper.department !== selectedDepartment) return;
 
-      const existing = map.get(paper.subject);
+      const folderKey = `${paper.course}|${paper.department}|${paper.subject}`;
+      const existing = map.get(folderKey);
       if (existing) {
         existing.count += 1;
         existing.years.add(paper.year);
       } else {
-        map.set(paper.subject, {
+        map.set(folderKey, {
           subject: paper.subject,
           code: paper.code,
           department: paper.department,
@@ -158,7 +159,7 @@ function Library() {
         p.code.toLowerCase().includes(q) ||
         p.department.toLowerCase().includes(q) ||
         p.year.includes(q) ||
-        p.keywords.some((kw) => kw.toLowerCase().includes(q))
+        p.keywords?.some((kw) => kw.toLowerCase().includes(q))
     );
 
     return {
@@ -183,7 +184,7 @@ function Library() {
         paper.department.toLowerCase().includes(q) ||
         paper.course.toLowerCase().includes(q) ||
         paper.year.includes(q) ||
-        paper.keywords.some((kw) => kw.toLowerCase().includes(q));
+        paper.keywords?.some((kw) => kw.toLowerCase().includes(q));
 
       const matchesCourse =
         selectedCourse === "All" || paper.course === selectedCourse;
@@ -245,8 +246,10 @@ function Library() {
     setViewMode("subjects");
   };
 
-  const selectSubjectFolder = (subjectName) => {
-    setSelectedSubject(subjectName);
+  const selectSubjectFolder = (folder) => {
+    setSelectedCourse(folder.course);
+    setSelectedDepartment(folder.department);
+    setSelectedSubject(folder.subject);
     setViewMode("papers");
   };
 
@@ -680,7 +683,7 @@ function Library() {
                       key={`${folder.department}-${folder.subject}`}
                       type="button"
                       className="subject-folder-card"
-                      onClick={() => selectSubjectFolder(folder.subject)}
+                      onClick={() => selectSubjectFolder(folder)}
                     >
                       <div className="subject-folder-top">
                         <div className="folder-icon-wrap">
