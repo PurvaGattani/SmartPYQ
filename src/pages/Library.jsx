@@ -27,6 +27,10 @@ import PdfViewerModal from "../components/PdfViewerModal";
 import "./Library.css";
 
 const STARRED_KEY = "smartpyq-starred";
+const COURSE_COUNTS = DEMO_PAPERS.reduce((m, p) => {
+  m.set(p.course, (m.get(p.course) || 0) + 1);
+  return m;
+}, new Map());
 
 function loadStarredIds() {
   try {
@@ -158,7 +162,7 @@ function Library() {
         p.subject.toLowerCase().includes(q) ||
         p.code.toLowerCase().includes(q) ||
         p.department.toLowerCase().includes(q) ||
-        p.year.includes(q) ||
+        String(p.year).includes(q) ||
         p.keywords?.some((kw) => kw.toLowerCase().includes(q))
     );
 
@@ -183,7 +187,7 @@ function Library() {
         paper.code.toLowerCase().includes(q) ||
         paper.department.toLowerCase().includes(q) ||
         paper.course.toLowerCase().includes(q) ||
-        paper.year.includes(q) ||
+        String(paper.year).includes(q) ||
         paper.keywords?.some((kw) => kw.toLowerCase().includes(q));
 
       const matchesCourse =
@@ -193,11 +197,11 @@ function Library() {
       const matchesSubject =
         selectedSubject === "All" || paper.subject === selectedSubject;
       const matchesSem =
-        semester === "All" || paper.semester === semester;
+        semester === "All" || String(paper.semester) === semester;
       const matchesExam =
         exam === "All" || paper.exam === exam;
       const matchesYear =
-        year === "All" || paper.year === year;
+        year === "All" || String(paper.year) === year;
 
       return (
         matchesSearch &&
@@ -439,7 +443,7 @@ function Library() {
           <div className="sidebar-section">
             <p className="sidebar-heading">PROGRAMMES</p>
             {COURSES.map((course) => {
-              const count = DEMO_PAPERS.filter((p) => p.course === course.id).length;
+              const count = COURSE_COUNTS.get(course.id) || 0;
               return (
                 <button
                   key={course.id}
@@ -462,14 +466,12 @@ function Library() {
 
         {/* Main Workspace */}
         <main className="library-container">
-          {/* Honest Demo Notice */}
           <div className="demo-notice-banner">
             <Info size={17} />
             <div>
-              <strong>Demonstration Repository Active:</strong> Currently displaying{" "}
-              <strong>{DEMO_PAPERS.length} sample records</strong> with generated demo
-              PDFs for preview &amp; testing. Official RBU question papers will appear
-              here once authorized archives are imported in Phase 4.
+              <strong>RBU PYQ Repository:</strong> Showing{" "}
+              <strong>{DEMO_PAPERS.length} papers</strong> imported from the RBU PYQ portal.
+              PDF viewing uses the local backend proxy.
             </div>
           </div>
 
@@ -546,15 +548,13 @@ function Library() {
                   </p>
                 </div>
                 <span className="paper-count">
-                  {DEMO_PAPERS.length} Demo Papers · {COURSES.length} Programmes
+                  {DEMO_PAPERS.length} Papers · {COURSES.length} Programmes
                 </span>
               </div>
 
               <div className="programmes-grid">
                 {COURSES.map((course) => {
-                  const paperCount = DEMO_PAPERS.filter(
-                    (p) => p.course === course.id
-                  ).length;
+                  const paperCount = COURSE_COUNTS.get(course.id) || 0;
 
                   return (
                     <button
@@ -631,8 +631,8 @@ function Library() {
                       <h3>{dept}</h3>
                       <p>
                         {deptSubjects > 0
-                          ? `${deptSubjects} subject folders (demo)`
-                          : "No papers imported yet"}
+                          ? `${deptSubjects} subject folders`
+                          : "No papers available yet"}
                       </p>
                     </button>
                   );
@@ -708,12 +708,11 @@ function Library() {
                   <FolderOpen size={38} />
                   <h3>No subject papers imported yet</h3>
                   <p>
-                    There are currently no papers stored for{" "}
+                    No papers found for{" "}
                     <strong>
                       {selectedDepartment !== "All" ? selectedDepartment : selectedCourse}
                     </strong>
-                    . Once authorized PDFs are imported in Phase 4, subject folders will
-                    appear here automatically.
+                    .
                   </p>
                 </div>
               )}
@@ -935,7 +934,7 @@ function Library() {
                                       {paper.subject} ({paper.code})
                                     </strong>
                                     <span>
-                                      {paper.course} · Demo Sample PDF
+                                      {paper.course} · {paper.session || paper.exam}
                                     </span>
                                   </div>
                                 </button>
@@ -1093,7 +1092,7 @@ function Library() {
                   <p>
                     {viewMode === "starred"
                       ? "Click the star icon on any paper to save it here for quick revision."
-                      : "Try adjusting your filters or resetting them to view available demo papers."}
+                      : "Try adjusting or resetting your filters."}
                   </p>
                 </div>
               )}

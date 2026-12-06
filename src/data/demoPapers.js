@@ -2,6 +2,9 @@
 // Source: data.json (12264 papers). PDFs are hosted on the source portal.
 import papers from "./rbu-papers.json";
 
+const EXAM_LABEL = { regular: "Regular", makeup: "Makeup" };
+for (const p of papers) p.exam = EXAM_LABEL[p.examType] || p.examType || "Regular";
+
 export const DEMO_PAPERS = papers;
 
 const COURSE_META = {
@@ -39,18 +42,16 @@ const COURSE_META = {
   }
 };
 
-function buildCourses(papers) {
+function buildCourses(items) {
   const map = new Map();
-  for (const p of papers) {
+  const counts = new Map();
+  for (const p of items) {
     if (!map.has(p.course)) map.set(p.course, new Set());
     if (p.department) map.get(p.course).add(p.department);
+    counts.set(p.course, (counts.get(p.course) || 0) + 1);
   }
   return [...map.entries()]
-    .sort((a, b) => {
-      const ca = papers.filter((p) => p.course === a[0]).length;
-      const cb = papers.filter((p) => p.course === b[0]).length;
-      return cb - ca;
-    })
+    .sort((a, b) => (counts.get(b[0]) || 0) - (counts.get(a[0]) || 0))
     .map(([id, depts]) => {
       const meta = COURSE_META[id] || { fullName: id, description: `${id} programmes` };
       return {
