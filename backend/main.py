@@ -1,8 +1,11 @@
 from typing import Literal
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 import ollama
+import httpx
+import time
 
 MODEL_NAME = "llama3.2:3b"
 
@@ -25,7 +28,7 @@ app.add_middleware(
 
 class ChatTurn(BaseModel):
     role: Literal["user", "assistant"]
-    text: str
+    text: str = Field(..., max_length=4000)
 
 
 class ChatRequest(BaseModel):
@@ -39,6 +42,50 @@ def home():
         "message": "Welcome to SmartPYQ Backend!",
         "docs": "/docs"
     }
+
+
+# PDF proxy: the source portal gates PDFs behind its own session.
+PORTAL_BASE = "https://rbu-pyq-portal.pages.dev"
+_portal = {"client": None, "ts": 0}
+
+
+def _portal_client():
+    # Reuse a client for 25 minutes (portal session lasts longer).
+    if _portal["client"] and (time.time() - _portal["ts"]) < 1500:
+        return _portal["client"]
+    c = httpx.Client(timeout=30.0, follow_redirects=True, headers={"User-Agent": "SmartPYQ/1.0"})
+    r = c.post(f"{PORTAL_BASE}/api/auth/session", json={"email": "smartpyq.viewer@rbunagpur.in"})
+    r.raise_for_status()
+    _portal["client"] = c
+    _portal["ts"] = time.time()
+    return c
+
+
+@app.get("/pdf")
+def proxy_pdf(path: str = Query(..., min_length=1)):
+    # Only allow files under the portal's PDF root.
+    clean = path.lstrip("/").replace("\\", "/")
+    if clean.startswith("..") or "/../" in f"/{clean}/":
+        raise HTTPException(status_code=400, detail="Invalid path.")
+    url = f"{PORTAL_BASE}/RBU_all_PYQ/{clean}"
+    try:
+        c = _portal_client()
+        r = c.get(url)
+        if r.status_code == 401:
+            # session expired; retry once
+            _portal["client"] = None
+            c = _portal_client()
+            r = c.get(url)
+        if r.status_code != 200:
+            raise HTTPException(status_code=r.status_code, detail="Could not fetch PDF from source.")
+        content_type = r.headers.get("content-type", "application/pdf")
+        disp = "inline"
+        return Response(content=r.content, media_type=content_type,
+                        headers={"Content-Disposition": disp})
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"PDF fetch failed: {e}")
 
 
 @app.get("/health")

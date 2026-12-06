@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { ThemeContext } from "./context/themeContext";
 
 const defaultSettings = {
@@ -15,6 +15,22 @@ const defaultSettings = {
   layout: "comfortable",
 };
 
+const darkModeQuery = "(prefers-color-scheme: dark)";
+
+function subscribeToSystemTheme(callback) {
+  const query = window.matchMedia(darkModeQuery);
+  query.addEventListener("change", callback);
+  return () => query.removeEventListener("change", callback);
+}
+
+function useSystemPrefersDark() {
+  return useSyncExternalStore(
+    subscribeToSystemTheme,
+    () => window.matchMedia(darkModeQuery).matches,
+    () => false
+  );
+}
+
 export function ThemeProvider({ children }) {
   const [settings, setSettings] = useState(() => {
     try {
@@ -24,14 +40,14 @@ export function ThemeProvider({ children }) {
       return defaultSettings;
     }
   });
+  const systemDark = useSystemPrefersDark();
+
+  // "system" mode stays in sync with the OS theme while the app is open.
+  const isDark =
+    settings.mode === "dark" || (settings.mode === "system" && systemDark);
 
   useEffect(() => {
     const root = document.documentElement;
-
-    const isDark =
-      settings.mode === "dark" ||
-      (settings.mode === "system" &&
-        window.matchMedia("(prefers-color-scheme: dark)").matches);
 
     root.style.setProperty("--primary", settings.primary);
     root.style.setProperty("--accent", settings.accent);
@@ -49,7 +65,7 @@ export function ThemeProvider({ children }) {
     root.dataset.theme = isDark ? "dark" : "light";
 
     localStorage.setItem("smartpyq-settings", JSON.stringify(settings));
-  }, [settings]);
+  }, [settings, isDark]);
 
   const updateSetting = (key, value) => {
     setSettings((previous) => ({ ...previous, [key]: value }));
@@ -59,7 +75,7 @@ export function ThemeProvider({ children }) {
 
   return (
     <ThemeContext.Provider
-      value={{ settings, updateSetting, resetSettings }}
+      value={{ settings, updateSetting, resetSettings, isDark }}
     >
       {children}
     </ThemeContext.Provider>

@@ -26,13 +26,14 @@ function LandingPage() {
 
       {/* NAVBAR */}
       <nav className="navbar">
-        <a href="/" className="logo">
+        <Link to="/" className="logo">
           <div className="logo-icon"><BookOpen size={23} /></div>
           <span>Smart<span className="logo-highlight">PYQ</span></span>
-        </a>
+        </Link>
 
         <button
           className="mobile-menu"
+          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
           onClick={() => setMenuOpen(!menuOpen)}
         >
           {menuOpen ? <X /> : <Menu />}
@@ -318,10 +319,10 @@ function LandingPage() {
 
       {/* FOOTER */}
       <footer className="footer">
-        <a href="/" className="logo footer-logo">
+        <Link to="/" className="logo footer-logo">
           <div className="logo-icon"><BookOpen size={21} /></div>
           <span>Smart<span className="logo-highlight">PYQ</span></span>
-        </a>
+        </Link>
 
         <p>Made for smarter learning at RBU.</p>
         <span className="copyright">

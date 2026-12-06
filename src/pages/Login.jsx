@@ -91,6 +91,8 @@ function Login() {
               <input
                 id="email"
                 type="email"
+                inputMode="email"
+                autoComplete="email"
                 placeholder="your.name@rbunagpur.in"
                 value={email}
                 onChange={(e) => {
@@ -120,6 +122,7 @@ function Login() {
               <input
                 id="password"
                 type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
                 placeholder="Enter your password"
                 value={password}
                 onChange={(e) => {
