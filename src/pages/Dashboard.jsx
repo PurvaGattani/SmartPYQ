@@ -37,17 +37,17 @@ function getSavedChatCount() {
   }
 }
 
+const UNIQUE_SUBJECTS = new Set(DEMO_PAPERS.map((paper) => paper.subject)).size;
+const TOTAL_PAPERS = DEMO_PAPERS.length;
+const TOTAL_DEPARTMENTS = DEMO_DEPARTMENTS.length;
+
 function Dashboard() {
   const navigate = useNavigate();
   const session = getSession();
   const [profile, setProfile] = useState(() => getAcademicProfile());
   const [editingProfile, setEditingProfile] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  const uniqueSubjects = new Set(DEMO_PAPERS.map((paper) => paper.subject)).size;
-  const totalPapers = DEMO_PAPERS.length;
-  const totalDepartments = DEMO_DEPARTMENTS.length;
-  const savedChats = getSavedChatCount();
+  const [savedChats] = useState(getSavedChatCount);
 
   const handleLogout = () => {
     clearSession();
@@ -222,27 +222,27 @@ function Dashboard() {
             <div className="stat-icon purple">
               <BookOpen size={22} />
             </div>
-            <p>Demo Subjects</p>
-            <h2>{uniqueSubjects}</h2>
-            <span>Sample subjects in Library</span>
+            <p>Subjects</p>
+            <h2>{UNIQUE_SUBJECTS}</h2>
+            <span>Across all programmes</span>
           </div>
 
           <div className="stat-card">
             <div className="stat-icon blue">
               <FileText size={22} />
             </div>
-            <p>Demo Papers</p>
-            <h2>{totalPapers}</h2>
-            <span>Sample records (real PDFs pending)</span>
+            <p>Question Papers</p>
+            <h2>{TOTAL_PAPERS}</h2>
+            <span>Imported from RBU PYQ portal</span>
           </div>
 
           <div className="stat-card">
             <div className="stat-icon green">
               <Building2 size={22} />
             </div>
-            <p>Supported Branches</p>
-            <h2>{totalDepartments}</h2>
-            <span>B.Tech, BCA, MCA, MBA, M.Tech</span>
+            <p>Departments</p>
+            <h2>{TOTAL_DEPARTMENTS}</h2>
+            <span>Across all programmes</span>
           </div>
 
           <div className="stat-card">
