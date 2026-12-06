@@ -162,7 +162,7 @@ function Library() {
         p.subject.toLowerCase().includes(q) ||
         p.code.toLowerCase().includes(q) ||
         p.department.toLowerCase().includes(q) ||
-        p.year.includes(q) ||
+        String(p.year).includes(q) ||
         p.keywords?.some((kw) => kw.toLowerCase().includes(q))
     );
 
@@ -187,7 +187,7 @@ function Library() {
         paper.code.toLowerCase().includes(q) ||
         paper.department.toLowerCase().includes(q) ||
         paper.course.toLowerCase().includes(q) ||
-        paper.year.includes(q) ||
+        String(paper.year).includes(q) ||
         paper.keywords?.some((kw) => kw.toLowerCase().includes(q));
 
       const matchesCourse =
