@@ -912,6 +912,20 @@
   line-height: 1.6;
 }
 
+.papers-pagination {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.papers-pagination span {
+  font-size: 13px;
+  opacity: 0.75;
+}
+
 .library-footer {
   text-align: center;
   opacity: 0.55;

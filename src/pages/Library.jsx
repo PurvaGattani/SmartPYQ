@@ -23,9 +23,15 @@ import {
 } from "lucide-react";
 
 import { COURSES, DEMO_DEPARTMENTS, DEMO_PAPERS } from "../data/demoPapers";
+import {
+  buildAutocomplete,
+  buildSubjectFolders,
+  filterPapers
+} from "../utils/libraryPapers";
 import PdfViewerModal from "../components/PdfViewerModal";
 import "./Library.css";
 
+const PAGE_SIZE = 60;
 const STARRED_KEY = "smartpyq-starred";
 const COURSE_COUNTS = DEMO_PAPERS.reduce((m, p) => {
   m.set(p.course, (m.get(p.course) || 0) + 1);
@@ -40,15 +46,6 @@ function loadStarredIds() {
   } catch {
     return [];
   }
-}
-
-function sortPapersRegularFirst(list) {
-  return [...list].sort((a, b) => {
-    if (Boolean(b.isRegular) !== Boolean(a.isRegular)) {
-      return Number(Boolean(b.isRegular)) - Number(Boolean(a.isRegular));
-    }
-    return Number(b.year) - Number(a.year);
-  });
 }
 
 function Library() {
@@ -70,6 +67,7 @@ function Library() {
   const [displayMode, setDisplayMode] = useState("list"); // 'list' | 'grid'
   const [starredIds, setStarredIds] = useState(() => loadStarredIds());
   const [activePaper, setActivePaper] = useState(null);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const toggleStar = (paperId) => {
     setStarredIds((prev) => {
@@ -105,127 +103,53 @@ function Library() {
   }, [selectedCourse, selectedDepartment]);
 
   // Subject folder aggregations for the current course/department
-  const subjectFolders = useMemo(() => {
-    const map = new Map();
-    DEMO_PAPERS.forEach((paper) => {
-      if (selectedCourse !== "All" && paper.course !== selectedCourse) return;
-      if (selectedDepartment !== "All" && paper.department !== selectedDepartment) return;
-
-      const folderKey = `${paper.course}|${paper.department}|${paper.subject}`;
-      const existing = map.get(folderKey);
-      if (existing) {
-        existing.count += 1;
-        existing.years.add(paper.year);
-      } else {
-        map.set(folderKey, {
-          subject: paper.subject,
-          code: paper.code,
-          department: paper.department,
-          course: paper.course,
-          semester: paper.semester,
-          count: 1,
-          years: new Set([paper.year])
-        });
-      }
-    });
-
-    const query = subjectSearch.trim().toLowerCase();
-    return [...map.values()]
-      .filter(
-        (folder) =>
-          !query ||
-          folder.subject.toLowerCase().includes(query) ||
-          folder.code.toLowerCase().includes(query)
-      )
-      .sort((a, b) => b.count - a.count || a.subject.localeCompare(b.subject));
-  }, [selectedCourse, selectedDepartment, subjectSearch]);
+  const subjectFolders = useMemo(
+    () =>
+      buildSubjectFolders(DEMO_PAPERS, {
+        selectedCourse,
+        selectedDepartment,
+        subjectSearch
+      }),
+    [selectedCourse, selectedDepartment, subjectSearch]
+  );
 
   // Global autocomplete suggestions
-  const autocomplete = useMemo(() => {
-    const q = globalSearch.trim().toLowerCase();
-    if (!q) return { subjects: [], papers: [] };
-
-    const matchingSubjects = [];
-    const seenSub = new Set();
-    DEMO_PAPERS.forEach((p) => {
-      if (
-        !seenSub.has(p.subject) &&
-        (p.subject.toLowerCase().includes(q) || p.code.toLowerCase().includes(q))
-      ) {
-        seenSub.add(p.subject);
-        matchingSubjects.push(p);
-      }
-    });
-
-    const matchingPapers = DEMO_PAPERS.filter(
-      (p) =>
-        p.subject.toLowerCase().includes(q) ||
-        p.code.toLowerCase().includes(q) ||
-        p.department.toLowerCase().includes(q) ||
-        String(p.year).includes(q) ||
-        p.keywords?.some((kw) => kw.toLowerCase().includes(q))
-    );
-
-    return {
-      subjects: matchingSubjects.slice(0, 4),
-      papers: sortPapersRegularFirst(matchingPapers).slice(0, 5)
-    };
-  }, [globalSearch]);
+  const autocomplete = useMemo(
+    () => buildAutocomplete(DEMO_PAPERS, globalSearch),
+    [globalSearch]
+  );
 
   // Filtered papers list
-  const filteredPapers = useMemo(() => {
-    const q = globalSearch.trim().toLowerCase();
+  const filteredPapers = useMemo(
+    () =>
+      filterPapers(DEMO_PAPERS, {
+        viewMode,
+        starredIds,
+        globalSearch,
+        selectedCourse,
+        selectedDepartment,
+        selectedSubject,
+        semester,
+        exam,
+        year
+      }),
+    [
+      viewMode,
+      starredIds,
+      globalSearch,
+      selectedCourse,
+      selectedDepartment,
+      selectedSubject,
+      semester,
+      exam,
+      year
+    ]
+  );
 
-    const list = DEMO_PAPERS.filter((paper) => {
-      if (viewMode === "starred" && !starredIds.includes(paper.id)) {
-        return false;
-      }
-
-      const matchesSearch =
-        !q ||
-        paper.subject.toLowerCase().includes(q) ||
-        paper.code.toLowerCase().includes(q) ||
-        paper.department.toLowerCase().includes(q) ||
-        paper.course.toLowerCase().includes(q) ||
-        String(paper.year).includes(q) ||
-        paper.keywords?.some((kw) => kw.toLowerCase().includes(q));
-
-      const matchesCourse =
-        selectedCourse === "All" || paper.course === selectedCourse;
-      const matchesDept =
-        selectedDepartment === "All" || paper.department === selectedDepartment;
-      const matchesSubject =
-        selectedSubject === "All" || paper.subject === selectedSubject;
-      const matchesSem =
-        semester === "All" || String(paper.semester) === semester;
-      const matchesExam =
-        exam === "All" || paper.exam === exam;
-      const matchesYear =
-        year === "All" || String(paper.year) === year;
-
-      return (
-        matchesSearch &&
-        matchesCourse &&
-        matchesDept &&
-        matchesSubject &&
-        matchesSem &&
-        matchesExam &&
-        matchesYear
-      );
-    });
-
-    return sortPapersRegularFirst(list);
-  }, [
-    viewMode,
-    starredIds,
-    globalSearch,
-    selectedCourse,
-    selectedDepartment,
-    selectedSubject,
-    semester,
-    exam,
-    year
-  ]);
+  const visiblePapers = useMemo(
+    () => filteredPapers.slice(0, visibleCount),
+    [filteredPapers, visibleCount]
+  );
 
   const selectCourse = (courseObj) => {
     setSelectedCourse(courseObj.id);
@@ -233,6 +157,7 @@ function Library() {
     setSemester("All");
     setExam("All");
     setYear("All");
+    setVisibleCount(PAGE_SIZE);
 
     if (courseObj.departments.length > 1) {
       setSelectedDepartment("All");
@@ -247,6 +172,7 @@ function Library() {
     setSelectedDepartment(deptName);
     setSelectedSubject("All");
     setSubjectSearch("");
+    setVisibleCount(PAGE_SIZE);
     setViewMode("subjects");
   };
 
@@ -254,6 +180,7 @@ function Library() {
     setSelectedCourse(folder.course);
     setSelectedDepartment(folder.department);
     setSelectedSubject(folder.subject);
+    setVisibleCount(PAGE_SIZE);
     setViewMode("papers");
   };
 
@@ -266,11 +193,18 @@ function Library() {
     setSemester("All");
     setExam("All");
     setYear("All");
+    setVisibleCount(PAGE_SIZE);
   };
 
   const openAllPapersView = () => {
     setSelectedSubject("All");
+    setVisibleCount(PAGE_SIZE);
     setViewMode("papers");
+  };
+
+  const openStarredView = () => {
+    resetAllFilters();
+    setViewMode("starred");
   };
 
   const currentCourseObj = COURSES.find((c) => c.id === selectedCourse);
@@ -384,7 +318,7 @@ function Library() {
           <button
             type="button"
             className={`starred-pill ${viewMode === "starred" ? "active" : ""}`}
-            onClick={() => setViewMode("starred")}
+            onClick={openStarredView}
           >
             <Star size={15} />
             <span>Starred ({starredIds.length})</span>
@@ -433,7 +367,7 @@ function Library() {
             <button
               type="button"
               className={`lib-nav-item ${viewMode === "starred" ? "active" : ""}`}
-              onClick={() => setViewMode("starred")}
+              onClick={openStarredView}
             >
               <Star size={16} />
               <span>Starred Papers ({starredIds.length})</span>
@@ -904,7 +838,8 @@ function Library() {
 
               {/* Results: List or Grid */}
               {filteredPapers.length > 0 ? (
-                displayMode === "list" ? (
+                <>
+                  {displayMode === "list" ? (
                   <div className="papers-table-wrap">
                     <table className="papers-table">
                       <thead>
@@ -918,7 +853,7 @@ function Library() {
                         </tr>
                       </thead>
                       <tbody>
-                        {filteredPapers.map((paper) => {
+                        {visiblePapers.map((paper) => {
                           const isStarred = starredIds.includes(paper.id);
                           return (
                             <tr key={paper.id}>
@@ -1008,7 +943,7 @@ function Library() {
                   </div>
                 ) : (
                   <div className="papers-grid">
-                    {filteredPapers.map((paper) => {
+                    {visiblePapers.map((paper) => {
                       const isStarred = starredIds.includes(paper.id);
                       return (
                         <div className="paper-card" key={paper.id}>
@@ -1080,7 +1015,23 @@ function Library() {
                       );
                     })}
                   </div>
-                )
+                  )}
+
+                  {visibleCount < filteredPapers.length && (
+                    <div className="papers-pagination">
+                      <span>
+                        Showing {visiblePapers.length} of {filteredPapers.length} papers
+                      </span>
+                      <button
+                        type="button"
+                        className="secondary-action-btn"
+                        onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+                      >
+                        Load More Papers
+                      </button>
+                    </div>
+                  )}
+                </>
               ) : (
                 <div className="no-papers">
                   <FileText size={38} />
@@ -1108,6 +1059,7 @@ function Library() {
       {/* Embedded PDF Viewer Modal */}
       {activePaper && (
         <PdfViewerModal
+          key={activePaper.id}
           paper={activePaper}
           onClose={() => setActivePaper(null)}
         />
